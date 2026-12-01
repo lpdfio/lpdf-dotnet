@@ -65,6 +65,32 @@ public class DataBindingTests
         Assert.StartsWith("%PDF-", System.Text.Encoding.Latin1.GetString(bytes[..5]));
     }
 
+    /// <summary>Data whose objects and arrays nest <paramref name="depth"/> levels, the outermost included.</summary>
+    private static Dictionary<string, object> Nested(int depth)
+    {
+        object inner = "x";
+        for (var level = 2; level < depth; level++) inner = new[] { inner };
+        return new Dictionary<string, object> { ["name"] = "Acme Inc", ["deep"] = new[] { inner } };
+    }
+
+    [Fact]
+    public void Data_NestsAsDeepAsTheEngineReadsIt()
+    {
+        var xml = Doc("""<text data-value="name">Fallback</text>""");
+        using var engine = L.Engine().SetLicenseKey("test-key");
+        var bytes = engine.Render(xml, new RenderOptions { Data = Nested(126) });
+        Assert.StartsWith("%PDF-", System.Text.Encoding.Latin1.GetString(bytes[..5]));
+    }
+
+    [Fact]
+    public void Data_NestedDeeperThanTheEngineReads_IsRefusedWithTheLimit()
+    {
+        var xml = Doc("""<text data-value="name">Fallback</text>""");
+        using var engine = L.Engine().SetLicenseKey("test-key");
+        var error = Assert.Throws<ArgumentException>(() => engine.Render(xml, new RenderOptions { Data = Nested(127) }));
+        Assert.Contains("more than 126 levels deep", error.Message);
+    }
+
     [Fact]
     public void NoDataOption_RendersWithFallbackContent()
     {

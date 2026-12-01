@@ -152,6 +152,9 @@ public sealed class PdfEngine : IDisposable
     /// The engine refused the document, the render ran past <see cref="EngineOptions.Timeout"/> or needed more than
     /// <see cref="EngineOptions.MaxMemoryMb"/>, or the engine crashed.
     /// </exception>
+    /// <exception cref="ArgumentException">
+    /// <see cref="RenderOptions.Data"/> nests its objects and arrays more than 126 levels deep, or holds itself.
+    /// </exception>
     public byte[] Render(string xml, RenderOptions? callOptions = null)
     {
         ThrowIfDisposed();
@@ -288,10 +291,21 @@ public sealed class PdfEngine : IDisposable
         return new EncryptionRequest(options?.UserPassword, options?.OwnerPassword, options?.SkipEncryption ?? false, entropy);
     }
 
+    /// <summary>The data of a render as JSON, nested <see cref="DataJson.MaxDepth"/> levels at most.</summary>
+    /// <exception cref="ArgumentException">The data nests deeper than the engine reads, or holds itself.</exception>
     private static string? BuildDataJson(object? data)
     {
         if (data is null) return null;
-        return JsonSerializer.Serialize(data);
+        try
+        {
+            return JsonSerializer.Serialize(data, DataJson.Options);
+        }
+        catch (JsonException e)
+        {
+            throw new ArgumentException(
+                $"The data nests its objects and arrays more than {DataJson.MaxDepth} levels deep, past what the " +
+                "engine reads, or holds itself.", nameof(RenderOptions.Data), e);
+        }
     }
 
     private void ThrowIfDisposed()

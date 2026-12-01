@@ -18,7 +18,9 @@ public sealed class RenderOptions
     /// <summary>
     /// Optional data object for resolving <c>data-*</c> binding attributes in the
     /// XML template. Pass <see langword="null"/> or omit to render with inline
-    /// fallback content. Only applies when rendering an XML string.
+    /// fallback content. Only applies when rendering an XML string. Its objects
+    /// and arrays nest 126 levels at most, the outermost included, as deep as
+    /// the engine reads them: deeper data throws an <see cref="ArgumentException"/>.
     /// </summary>
     public object? Data { get; init; }
 

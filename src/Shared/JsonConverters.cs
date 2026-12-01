@@ -369,3 +369,30 @@ internal static class DocumentJson
         },
     };
 }
+
+// ──────────────────────────────────────────────────────────────────────────────
+// DataJson — the data of a render, as the engine's request carries it
+// ──────────────────────────────────────────────────────────────────────────────
+
+internal static class DataJson
+{
+    /// <summary>
+    /// The deepest the data of a render may nest its objects and arrays, the outermost included. The engine reads its
+    /// request with serde_json's limit, which stops at the 128th level, and the request is the first of them: data
+    /// nested 127 levels deep stops the render with "recursion limit exceeded". The default of 64 stopped the data at
+    /// 63 levels.
+    /// </summary>
+    internal const int MaxDepth = 126;
+
+    /// <summary>
+    /// How the data is written: as deep as the engine reads it, and a cycle stops there. The serializer refuses the
+    /// level its MaxDepth names, so it is one past the data's.
+    /// </summary>
+    internal static readonly JsonSerializerOptions Options = new() { MaxDepth = MaxDepth + 1 };
+
+    /// <summary>How the written data is read back into the request.</summary>
+    internal static readonly System.Text.Json.JsonDocumentOptions Read = new() { MaxDepth = MaxDepth };
+
+    /// <summary>How a request is written: the data sits one level inside it.</summary>
+    internal static readonly JsonSerializerOptions Request = new() { MaxDepth = MaxDepth + 1 };
+}

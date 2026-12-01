@@ -325,12 +325,12 @@ internal sealed class WasmRunner : IDisposable
             requestObj["created_on"] = createdOn;
 
         if (dataJson is not null)
-            requestObj["data"] = JsonNode.Parse(dataJson);
+            requestObj["data"] = JsonNode.Parse(dataJson, documentOptions: Shared.DataJson.Read);
 
         if (invoice is not null)
             requestObj["invoice"] = invoice;
 
-        return PdfOf(RunWasm(Encoding.UTF8.GetBytes(requestObj.ToJsonString())));
+        return PdfOf(RunWasm(Encoding.UTF8.GetBytes(requestObj.ToJsonString(Shared.DataJson.Request))));
     }
 
     /// <summary>
