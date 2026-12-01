@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Lpdf.Engine;
 using Lpdf.Kit;
 using Lpdf.Shared;
@@ -162,10 +163,10 @@ public sealed class PdfEngine : IDisposable
         var fonts  = _fonts.Count > 0 ? (IReadOnlyDictionary<string, byte[]>)_fonts : null;
         var images = _images.Count > 0 ? (IReadOnlyDictionary<string, byte[]>)_images : null;
         var encryption = BuildEncryption(callOptions);
-        var dataJson   = BuildDataJson(callOptions?.Data);
+        var data       = BuildData(callOptions?.Data);
         var styles = _markdownStyles.Count > 0 ? _markdownStyles : null;
         return _wasm.RenderPdf(xml, _licenseKey, fonts, images,
-            _engineOpts.SrcFallback, encryption, callOptions?.CreatedOn, dataJson, styles, _files, _profiles);
+            _engineOpts.SrcFallback, encryption, callOptions?.CreatedOn, data, styles, _files, _profiles);
     }
 
     /// <summary>
@@ -265,7 +266,7 @@ public sealed class PdfEngine : IDisposable
         var images = _images.Count > 0 ? (IReadOnlyDictionary<string, byte[]>)_images : null;
         var styles = _markdownStyles.Count > 0 ? _markdownStyles : null;
         return _wasm.RenderInvoicePdf(template, _licenseKey, fonts, images, _engineOpts.SrcFallback, createdOn,
-            BuildDataJson(data), invoiceXml, invoiceMap, invoiceData, styles, _files, _profiles);
+            BuildData(data), invoiceXml, invoiceMap, invoiceData, styles, _files, _profiles);
     }
 
     /// <summary><see cref="LCrossIndustryInvoice.GeneratePdf(PdfEngine, PdfDocument, GeneratePdfOptions)"/>: a render of a document built in code with an invoice.</summary>
@@ -291,14 +292,16 @@ public sealed class PdfEngine : IDisposable
         return new EncryptionRequest(options?.UserPassword, options?.OwnerPassword, options?.SkipEncryption ?? false, entropy);
     }
 
-    /// <summary>The data of a render as JSON, nested <see cref="DataJson.MaxDepth"/> levels at most.</summary>
+    /// <summary>The data of a render as the request carries it, nested <see cref="DataJson.MaxDepth"/> levels at most.</summary>
     /// <exception cref="ArgumentException">The data nests deeper than the engine reads, or holds itself.</exception>
-    private static string? BuildDataJson(object? data)
+    private static JsonNode? BuildData(object? data)
     {
         if (data is null) return null;
         try
         {
-            return JsonSerializer.Serialize(data, DataJson.Options);
+            // The serializer refuses a value inside the level past the data's, and reading it back refuses an object or
+            // an array that opens there: an empty one, or one of data given as a JsonNode or a JsonElement.
+            return JsonNode.Parse(JsonSerializer.Serialize(data, DataJson.Options), documentOptions: DataJson.Read);
         }
         catch (JsonException e)
         {
