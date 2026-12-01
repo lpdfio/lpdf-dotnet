@@ -136,7 +136,7 @@ public class SchemaTests
     {
         Assert.Equal(new[] { "text", "checkbox", "dropdown", "radio", "button" },
             new[] { FieldType.Text, FieldType.Checkbox, FieldType.Dropdown, FieldType.Radio, FieldType.Button });
-        Assert.Equal(new[] { "top", "bottom", "left", "right" }, new[] { Pin.Top, Pin.Bottom, Pin.Left, Pin.Right });
+        Assert.Equal(new[] { "top", "bottom", "inset" }, new[] { Pin.Top, Pin.Bottom, Pin.Inset });
         Assert.Equal(new[] { "portrait", "landscape" }, new[] { Orientation.Portrait, Orientation.Landscape });
         Assert.Equal(new[] { "each", "first", "last", "odd", "even" },
             new[] { PageScope.Each, PageScope.First, PageScope.Last, PageScope.Odd, PageScope.Even });
