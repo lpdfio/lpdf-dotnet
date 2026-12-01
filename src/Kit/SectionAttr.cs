@@ -19,7 +19,7 @@ namespace Lpdf.Kit;
 /// </summary>
 public sealed record SectionAttr(
     string? Size        = null, string? Orientation = null,
-    string? Background  = null, string? Title       = null, bool? Debug = null,
+    string? Background  = null, bool? Debug = null,
     string? Type        = null, string? TocIndentStep = null, string? FootnoteCounter = null,
     string? Bleed       = null,
     int?    PageStart   = null, string? PageFormat  = null, string? PagePrefix = null,
