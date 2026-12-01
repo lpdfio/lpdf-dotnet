@@ -15,7 +15,10 @@ public sealed class GeneratePdfOptions
     /// <summary>How the values of each type are written.</summary>
     public InvoiceFormat? Format { get; init; }
 
-    /// <summary>The values the XML lacks, which a template binds without a prefix, as <c>note</c>.</summary>
+    /// <summary>
+    /// The values the XML lacks, which a template binds without a prefix, as <c>note</c>. Their objects and arrays nest
+    /// 126 levels at most, the outermost included: deeper data throws an <see cref="ArgumentException"/>.
+    /// </summary>
     public object? Data { get; init; }
 
     /// <summary>The ISO 8601 creation date of the file, which PDF/A requires.</summary>

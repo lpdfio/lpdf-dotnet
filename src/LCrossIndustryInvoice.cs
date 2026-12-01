@@ -55,6 +55,9 @@ public static class LCrossIndustryInvoice
     /// engine's timeout or needed more than its memory cap.
     /// </exception>
     /// <exception cref="InvalidOperationException">A format function returned <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">
+    /// <see cref="GeneratePdfOptions.Data"/> nests its objects and arrays more than 126 levels deep, or holds itself.
+    /// </exception>
     public static byte[] GeneratePdf(PdfEngine engine, string template, GeneratePdfOptions options)
     {
         ArgumentNullException.ThrowIfNull(engine);

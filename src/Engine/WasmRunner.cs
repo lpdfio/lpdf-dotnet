@@ -102,11 +102,11 @@ internal sealed class WasmRunner : IDisposable
         Func<string, byte[]>?                srcFallback,
         EncryptionRequest?                   encryption = null,
         string?                              createdOn = null,
-        string?                              dataJson = null,
+        JsonNode?                            data = null,
         IReadOnlyDictionary<string, string>? markdownStyles = null,
         IReadOnlyDictionary<string, byte[]>? fileBytes = null,
         IReadOnlyDictionary<string, byte[]>? profileBytes = null)
-        => InvokeRenderPdf("render_pdf", xml, licenseKey, fontBytes, imageBytes, srcFallback, isTree: false, encryption, createdOn, dataJson, markdownStyles, fileBytes, profileBytes);
+        => InvokeRenderPdf("render_pdf", xml, licenseKey, fontBytes, imageBytes, srcFallback, isTree: false, encryption, createdOn, data, markdownStyles, fileBytes, profileBytes);
 
     /// <summary>
     /// Render an lpdf JSON document tree to raw PDF bytes.
@@ -136,7 +136,7 @@ internal sealed class WasmRunner : IDisposable
         IReadOnlyDictionary<string, byte[]>? imageBytes,
         Func<string, byte[]>?                srcFallback,
         string                               createdOn,
-        string?                              dataJson,
+        JsonNode?                            data,
         byte[]                               invoiceXml,
         string?                              invoiceMap,
         string                               invoiceData,
@@ -150,7 +150,7 @@ internal sealed class WasmRunner : IDisposable
             ["map"] = invoiceMap,
             ["data"] = JsonNode.Parse(invoiceData),
         };
-        return InvokeRenderPdf("render_pdf", xml, licenseKey, fontBytes, imageBytes, srcFallback, isTree: false, null, createdOn, dataJson, markdownStyles, fileBytes, profileBytes, invoice);
+        return InvokeRenderPdf("render_pdf", xml, licenseKey, fontBytes, imageBytes, srcFallback, isTree: false, null, createdOn, data, markdownStyles, fileBytes, profileBytes, invoice);
     }
 
     /// <summary>
@@ -243,7 +243,7 @@ internal sealed class WasmRunner : IDisposable
         bool                                 isTree,
         EncryptionRequest?                   encryption = null,
         string?                              createdOn = null,
-        string?                              dataJson = null,
+        JsonNode?                            data = null,
         IReadOnlyDictionary<string, string>? markdownStyles = null,
         IReadOnlyDictionary<string, byte[]>? fileBytes = null,
         IReadOnlyDictionary<string, byte[]>? profileBytes = null,
@@ -324,13 +324,13 @@ internal sealed class WasmRunner : IDisposable
         if (createdOn is not null)
             requestObj["created_on"] = createdOn;
 
-        if (dataJson is not null)
-            requestObj["data"] = JsonNode.Parse(dataJson);
+        if (data is not null)
+            requestObj["data"] = data;
 
         if (invoice is not null)
             requestObj["invoice"] = invoice;
 
-        return PdfOf(RunWasm(Encoding.UTF8.GetBytes(requestObj.ToJsonString())));
+        return PdfOf(RunWasm(Encoding.UTF8.GetBytes(requestObj.ToJsonString(Shared.DataJson.Request))));
     }
 
     /// <summary>

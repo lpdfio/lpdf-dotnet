@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Lpdf.Engine;
 using Lpdf.Kit;
 using Lpdf.Shared;
@@ -88,7 +89,7 @@ public sealed class PdfEngine : IDisposable
     }
 
     /// <summary>
-    /// Register raw image bytes (JPEG, PNG, WebP, GIF, TIFF or BMP) for an image name referenced via <c>&lt;img name="…"&gt;</c>.
+    /// Register raw image bytes (JPEG, PNG, WebP, GIF, TIFF, BMP or SVG) for an image name referenced via <c>&lt;img name="…"&gt;</c>.
     /// Call before <see cref="Render(string, RenderOptions?)"/>. Returns <c>this</c>.
     /// </summary>
     public PdfEngine LoadImage(string name, byte[] bytes)
@@ -152,6 +153,9 @@ public sealed class PdfEngine : IDisposable
     /// The engine refused the document, the render ran past <see cref="EngineOptions.Timeout"/> or needed more than
     /// <see cref="EngineOptions.MaxMemoryMb"/>, or the engine crashed.
     /// </exception>
+    /// <exception cref="ArgumentException">
+    /// <see cref="RenderOptions.Data"/> nests its objects and arrays more than 126 levels deep, or holds itself.
+    /// </exception>
     public byte[] Render(string xml, RenderOptions? callOptions = null)
     {
         ThrowIfDisposed();
@@ -159,10 +163,10 @@ public sealed class PdfEngine : IDisposable
         var fonts  = _fonts.Count > 0 ? (IReadOnlyDictionary<string, byte[]>)_fonts : null;
         var images = _images.Count > 0 ? (IReadOnlyDictionary<string, byte[]>)_images : null;
         var encryption = BuildEncryption(callOptions);
-        var dataJson   = BuildDataJson(callOptions?.Data);
+        var data       = BuildData(callOptions?.Data);
         var styles = _markdownStyles.Count > 0 ? _markdownStyles : null;
         return _wasm.RenderPdf(xml, _licenseKey, fonts, images,
-            _engineOpts.SrcFallback, encryption, callOptions?.CreatedOn, dataJson, styles, _files, _profiles);
+            _engineOpts.SrcFallback, encryption, callOptions?.CreatedOn, data, styles, _files, _profiles);
     }
 
     /// <summary>
@@ -262,7 +266,7 @@ public sealed class PdfEngine : IDisposable
         var images = _images.Count > 0 ? (IReadOnlyDictionary<string, byte[]>)_images : null;
         var styles = _markdownStyles.Count > 0 ? _markdownStyles : null;
         return _wasm.RenderInvoicePdf(template, _licenseKey, fonts, images, _engineOpts.SrcFallback, createdOn,
-            BuildDataJson(data), invoiceXml, invoiceMap, invoiceData, styles, _files, _profiles);
+            BuildData(data), invoiceXml, invoiceMap, invoiceData, styles, _files, _profiles);
     }
 
     /// <summary><see cref="LCrossIndustryInvoice.GeneratePdf(PdfEngine, PdfDocument, GeneratePdfOptions)"/>: a render of a document built in code with an invoice.</summary>
@@ -288,10 +292,23 @@ public sealed class PdfEngine : IDisposable
         return new EncryptionRequest(options?.UserPassword, options?.OwnerPassword, options?.SkipEncryption ?? false, entropy);
     }
 
-    private static string? BuildDataJson(object? data)
+    /// <summary>The data of a render as the request carries it, nested <see cref="DataJson.MaxDepth"/> levels at most.</summary>
+    /// <exception cref="ArgumentException">The data nests deeper than the engine reads, or holds itself.</exception>
+    private static JsonNode? BuildData(object? data)
     {
         if (data is null) return null;
-        return JsonSerializer.Serialize(data);
+        try
+        {
+            // The serializer refuses a value inside the level past the data's, and reading it back refuses an object or
+            // an array that opens there: an empty one, or one of data given as a JsonNode or a JsonElement.
+            return JsonNode.Parse(JsonSerializer.Serialize(data, DataJson.Options), documentOptions: DataJson.Read);
+        }
+        catch (JsonException e)
+        {
+            throw new ArgumentException(
+                $"The data nests its objects and arrays more than {DataJson.MaxDepth} levels deep, past what the " +
+                "engine reads, or holds itself.", nameof(RenderOptions.Data), e);
+        }
     }
 
     private void ThrowIfDisposed()
