@@ -30,10 +30,10 @@ public sealed record ChartAttr
     /// <summary>The decimals of the value labels, 0 to 6, and of the shares in the legend of a pie or a donut, which are whole percents unless it says otherwise. Left out, a value is written with the decimals it has. The steps of the axis take the decimals their size needs. Refused on a sparkline, which writes no number.</summary>
     public int? Decimals { get; init; }
 
-    /// <summary>A number the value axis reaches down to at least, which takes it below zero: min="-50". It only widens the axis: a value below it still fits. On a line, whose axis fits its values, min="0" brings the axis down to zero. A sparkline reaches it too, though it draws no axis. Refused on a pie or a donut, which has no axis.</summary>
+    /// <summary>A number the value axis reaches down to at least, which takes it below zero: min="-50". It only widens the axis: a value below it still fits. On a line, whose axis fits its values, min="0" brings the axis down to zero. A sparkline reaches it too, though it draws no axis. Refused on a pie or a donut, whose slices are shares of a whole.</summary>
     public double? Min { get; init; }
 
-    /// <summary>A number the value axis reaches at least: max="100" for percentages, or the same max on charts meant to be compared side by side, such as the sparklines of a table. It only widens the axis: a value above it still fits. Refused on a pie or a donut, which has no axis.</summary>
+    /// <summary>A number the value axis reaches at least: max="100" for percentages, or the same max on charts meant to be compared side by side, such as the sparklines of a table. It only widens the axis: a value above it still fits. Refused on a pie or a donut, whose slices are shares of a whole.</summary>
     public double? Max { get; init; }
 
     /// <summary>The character between the groups of three digits of a number, or empty for none. Default ,: with decimal-mark="," and thousands-mark=".", 1234.5 is written 1.234,5; with a space, 1 234,5. Bars, lines and areas only: refused on any other kind, as a share of a pie or a donut is 100 at most.</summary>
