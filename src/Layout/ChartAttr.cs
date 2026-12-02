@@ -21,43 +21,43 @@ public sealed record ChartAttr
     /// <summary>Width of the element. A length fixes it. fill, in a row, takes the width its line leaves after the other children, shared equally if several on the line use fill, and never moves to the next line; in a column it takes the full width.</summary>
     public string? Width { get; init; }
 
-    /// <summary>Written before every number of the chart, the steps and the value labels: $ writes $41,200.</summary>
+    /// <summary>Written before every number of the chart, the steps and the value labels: $ writes $41,200. Bars, lines and areas only: refused on any other kind.</summary>
     public string? Prefix { get; init; }
 
-    /// <summary>Written after every number of the chart: % writes 12%, and " ms" writes 12 ms. With values in thousands, suffix="k" writes $412k.</summary>
+    /// <summary>Written after every number of the chart: % writes 12%, and " ms" writes 12 ms. With values in thousands, suffix="k" writes $412k. Bars, lines and areas only: refused on any other kind.</summary>
     public string? Suffix { get; init; }
 
-    /// <summary>The decimals of the value labels, 0 to 6, and of the shares in the legend of a pie or a donut, which are whole percents unless it says otherwise. Left out, a value is written with the decimals it has. The steps of the axis take the decimals their size needs.</summary>
+    /// <summary>The decimals of the value labels, 0 to 6, and of the shares in the legend of a pie or a donut, which are whole percents unless it says otherwise. Left out, a value is written with the decimals it has. The steps of the axis take the decimals their size needs. Refused on a sparkline, which writes no number.</summary>
     public int? Decimals { get; init; }
 
-    /// <summary>A number the value axis reaches down to at least, which takes it below zero: min="-50". It only widens the axis: a value below it still fits. On a line, whose axis fits its values, min="0" brings the axis down to zero. A sparkline reaches it too, though it draws no axis.</summary>
+    /// <summary>A number the value axis reaches down to at least, which takes it below zero: min="-50". It only widens the axis: a value below it still fits. On a line, whose axis fits its values, min="0" brings the axis down to zero. A sparkline reaches it too, though it draws no axis. Refused on a pie or a donut, which has no axis.</summary>
     public double? Min { get; init; }
 
-    /// <summary>A number the value axis reaches at least: max="100" for percentages, or the same max on charts meant to be compared side by side, such as the sparklines of a table. It only widens the axis: a value above it still fits.</summary>
+    /// <summary>A number the value axis reaches at least: max="100" for percentages, or the same max on charts meant to be compared side by side, such as the sparklines of a table. It only widens the axis: a value above it still fits. Refused on a pie or a donut, which has no axis.</summary>
     public double? Max { get; init; }
 
-    /// <summary>The character between the groups of three digits of a number, or empty for none. Default ,: with decimal-mark="," and thousands-mark=".", 1234.5 is written 1.234,5; with a space, 1 234,5.</summary>
+    /// <summary>The character between the groups of three digits of a number, or empty for none. Default ,: with decimal-mark="," and thousands-mark=".", 1234.5 is written 1.234,5; with a space, 1 234,5. Bars, lines and areas only: refused on any other kind, as a share of a pie or a donut is 100 at most.</summary>
     public string? ThousandsMark { get; init; }
 
-    /// <summary>The character before the decimals of a number. Default ., and it can't be the thousands-mark.</summary>
+    /// <summary>The character before the decimals of a number. Default ., and on a bar, a line or an area chart it can't be the thousands-mark. Refused on a sparkline, which writes no number.</summary>
     public string? DecimalMark { get; init; }
 
-    /// <summary>The space between the plot and the axis labels, and between them and the legend. Default s, from the space row of the tokens.</summary>
+    /// <summary>The space between the plot and the axis labels, and between them and the legend. Default s, from the space row of the tokens. Refused on a sparkline, which has neither.</summary>
     public string? Gap { get; init; }
 
-    /// <summary>The space between the bars of one category, side by side. Default a tenth of a bar.</summary>
+    /// <summary>The space between the bars of one category, side by side. Default a tenth of a bar. Bars only: refused on any other kind.</summary>
     public string? BarGap { get; init; }
 
-    /// <summary>The space between categories. Default a quarter of the room of a category. The bars take the room the two gaps leave.</summary>
+    /// <summary>The space between categories. Default a quarter of the room of a category. The bars take the room the two gaps leave. Bars only: refused on any other kind.</summary>
     public string? CategoryGap { get; init; }
 
-    /// <summary>Where the legend goes, which lists each series with its label and its color, or each slice of a pie or a donut with its label, its color and its share of the whole, 22%: bottom, top, right, or none. Default bottom with two series or more, and none with one; right for a pie or a donut.</summary>
+    /// <summary>Where the legend goes, which lists each series with its label and its color, or each slice of a pie or a donut with its label, its color and its share of the whole, 22%: bottom, top, right, or none. Default bottom with two series or more, and none with one; right for a pie or a donut. Refused on a sparkline, which has none.</summary>
     public string? Legend { get; init; }
 
-    /// <summary>Writes each value at the end of its bar or over its point. A point lower than the points beside it has its value under it, where its line doesn't run. The total of a stack goes at the end of the stack or over its top. Default false. A sparkline writes none.</summary>
+    /// <summary>Writes each value at the end of its bar or over its point. A point lower than the points beside it has its value under it, where its line doesn't run. The total of a stack goes at the end of the stack or over its top. Default false. Bars, lines and areas only: refused on any other kind.</summary>
     public bool? ValueLabels { get; init; }
 
-    /// <summary>The width of every line of a line, an area or a sparkline chart, a length such as 2pt: 1.5pt by default, and 1pt for a sparkline. 0 draws no line, so an area is its fill alone. Every line takes the same width: which line is the current one and which the comparison is told by the series' color.</summary>
+    /// <summary>The width of every line of a line, an area or a sparkline chart, a length such as 2pt: 1.5pt by default, and 1pt for a sparkline. 0 draws no line, so an area is its fill alone. Every line takes the same width: which line is the current one and which the comparison is told by the series' color. Lines, areas and sparklines only: refused on any other kind.</summary>
     public string? StrokeWidth { get; init; }
 
     /// <summary>The hole of a donut as a share of its size, from 0.1 to 0.9: 0.8 is a thin ring and 0.5 a thick one. Default 0.6. Donuts only: refused on any other kind.</summary>
@@ -65,7 +65,11 @@ public sealed record ChartAttr
 
     /// <summary>A text in the middle of a donut's hole, as it should read: a total, $11,100, or a share, 72%. The engine adds nothing up. Too wide for the hole, it wraps at spaces, and what still doesn't fit ends in an ellipsis. Donuts only: refused on any other kind.</summary>
     public string? HoleText { get; init; }
+
+    /// <summary>The font of the chart's text, its labels, steps and legend. Default the font of the text around it. Refused on a sparkline, which has no text.</summary>
     public string? Font { get; init; }
+
+    /// <summary>The size of the chart's text, a length or a name from the text-size row of the tokens. Default the size of the text around it. Refused on a sparkline, which has no text.</summary>
     public string? FontSize { get; init; }
 
     /// <summary>The color of the chart's text, its labels, steps and legend, and of its zero line. Default the color of the text around it. A sparkline, which has no text, draws its line in it, and without it in the first color of the palette.</summary>
