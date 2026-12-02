@@ -43,6 +43,31 @@ public class StampTests
         return engine.Render($"<lpdf version=\"1\"><document>{sections}</document></lpdf>");
     }
 
+    /// <summary>
+    /// A PDF of one blank page that is certified: its catalog's <c>/Perms</c> holds a <c>/DocMDP</c> signature, so the
+    /// engine counts it as signed.
+    /// </summary>
+    private static byte[] CertifiedPdf()
+    {
+        string[] objects = [
+            "<< /Type /Catalog /Pages 2 0 R /Perms << /DocMDP << /Type /Sig >> >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>",
+        ];
+        var text = new StringBuilder("%PDF-1.7\n");
+        var offsets = new List<int>();
+        for (var i = 0; i < objects.Length; i++)
+        {
+            offsets.Add(text.Length);
+            text.Append($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
+        }
+        var xref = text.Length;
+        text.Append($"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
+        foreach (var offset in offsets) text.Append($"{offset:D10} 00000 n \n");
+        text.Append($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(text.ToString());
+    }
+
     /// <summary>The text of what a stamp appended to <paramref name="input"/>.</summary>
     private static string Update(byte[] input, byte[] output) => Encoding.Latin1.GetString(output, input.Length, output.Length - input.Length);
 
@@ -99,5 +124,21 @@ public class StampTests
             new StampAttr { Image = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0], Page = "1", X = "0pt", Y = "0pt", Width = "10pt", Height = "10pt" },
         ]));
         Assert.Contains("the image is a JPEG, and a stamp takes a PNG", jpeg.Message);
+    }
+
+    [Fact]
+    public void A_signed_pdf_is_an_engine_error_unless_allow_signed_is_set()
+    {
+        var input = CertifiedPdf();
+        StampAttr[] stamps = [new StampAttr { Image = Png(10, 10), Page = "1", Anchor = "center", Width = "50pt", Height = "50pt" }];
+        using var engine = L.Engine();
+        var signed = Assert.Throws<EngineException>(() => engine.Stamp(input, stamps));
+        Assert.Equal(
+            "the PDF is signed, and Acrobat shows a signature as invalid once a stamp has changed a page after signing: "
+                + "set the allow-signed option to stamp it anyway",
+            signed.Message);
+        var output = engine.Stamp(input, stamps, new StampOptions { AllowSigned = true });
+        Assert.Equal(input, output[..input.Length]);
+        Assert.Contains("/LpdfStamp0 Do", Update(input, output));
     }
 }

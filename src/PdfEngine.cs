@@ -198,24 +198,27 @@ public sealed class PdfEngine : IDisposable
     /// </summary>
     /// <remarks>
     /// The output is the input, byte for byte, with an incremental update after it, so an owner password and its
-    /// permissions stay, and so does a digital signature, for the revision it signed. A PDF/A file stays PDF/A. Without
-    /// a license key each stamped page gets the attribution line in its top-right corner. A stamp covers what is under
-    /// it and does not remove it: the text under an image can still be selected and found, so a stamp is not a
-    /// redaction.
+    /// permissions stay. A signed file is an error unless <see cref="StampOptions.AllowSigned"/> is set: the bytes its
+    /// signature covers stay, but Acrobat shows the signature as invalid, since the stamp changes a page after signing.
+    /// A PDF/A file stays PDF/A. Without a license key each stamped page gets the attribution line in its top-right
+    /// corner. A stamp covers what is under it and does not remove it: the text under an image can still be selected
+    /// and found, so a stamp is not a redaction.
     /// </remarks>
     /// <param name="pdf">The bytes of the PDF to stamp.</param>
     /// <param name="stamps">The stamps, drawn in this order.</param>
+    /// <param name="options">What the stamp does beyond its defaults, or <see langword="null"/> for none of it.</param>
     /// <exception cref="EngineException">
-    /// The input is not a PDF, needs a password to open, or doesn't have a page a stamp names; an image is not a PNG or
-    /// a stamp's options are wrong; or the stamp ran past <see cref="EngineOptions.Timeout"/> or needed more than
-    /// <see cref="EngineOptions.MaxMemoryMb"/>, or the engine crashed.
+    /// The input is not a PDF, needs a password to open, is signed and <see cref="StampOptions.AllowSigned"/> is not
+    /// set, or doesn't have a page a stamp names; an image is not a PNG or a stamp's options are wrong; or the stamp ran
+    /// past <see cref="EngineOptions.Timeout"/> or needed more than <see cref="EngineOptions.MaxMemoryMb"/>, or the
+    /// engine crashed.
     /// </exception>
-    public byte[] Stamp(byte[] pdf, IEnumerable<StampAttr> stamps)
+    public byte[] Stamp(byte[] pdf, IEnumerable<StampAttr> stamps, StampOptions? options = null)
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(pdf);
         ArgumentNullException.ThrowIfNull(stamps);
-        return _wasm.Stamp(pdf, stamps.ToList(), _licenseKey);
+        return _wasm.Stamp(pdf, stamps.ToList(), options ?? new StampOptions(), _licenseKey);
     }
 
     /// <summary>
