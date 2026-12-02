@@ -335,9 +335,10 @@ internal sealed class WasmRunner : IDisposable
 
     /// <summary>
     /// Draw <paramref name="stamps"/> over the pages of <paramref name="pdf"/>: the engine's <c>stamp</c> request, with
-    /// each PNG once among the request's images, under a name its stamps give.
+    /// each PNG once among the request's images, under a name its stamps give, and the options by the names the engine
+    /// reads them by.
     /// </summary>
-    public byte[] Stamp(byte[] pdf, IReadOnlyList<StampAttr> stamps, string licenseKey)
+    public byte[] Stamp(byte[] pdf, IReadOnlyList<StampAttr> stamps, StampOptions options, string licenseKey)
     {
         var images = new JsonObject();
         var names  = new Dictionary<byte[], string>(ReferenceEqualityComparer.Instance);
@@ -375,6 +376,7 @@ internal sealed class WasmRunner : IDisposable
             ["pdf"]    = Convert.ToBase64String(pdf),
             ["images"] = images,
             ["stamps"] = list,
+            ["options"] = new JsonObject { ["allow-signed"] = options.AllowSigned },
         };
         return PdfOf(RunWasm(Encoding.UTF8.GetBytes(request.ToJsonString())));
     }
