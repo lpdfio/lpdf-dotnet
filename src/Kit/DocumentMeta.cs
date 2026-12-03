@@ -7,8 +7,8 @@ namespace Lpdf.Kit;
 /// <param name="Keywords">Keywords for the document.</param>
 /// <param name="Creator">The application that made the document.</param>
 /// <param name="Lang">
-/// The language the document is written in, as a language tag such as <c>en-US</c>. A PDF/UA document needs it, and a
-/// PDF/A document of level a takes it only as a language tag.
+/// The language the document is written in, as a language tag such as <c>en-US</c>. Every file carries it, tagged or
+/// not, and a value that is not a language tag is an error. A PDF/UA document needs it.
 /// </param>
 public sealed record DocumentMeta(
     string? Title    = null, string? Author   = null, string? Subject  = null,
