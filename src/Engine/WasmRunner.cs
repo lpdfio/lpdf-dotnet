@@ -385,7 +385,7 @@ internal sealed class WasmRunner : IDisposable
     /// Merge <paramref name="sources"/> into one PDF made for printing: the engine's <c>merge</c> request, with each
     /// file as base64 under its name, and the options by the names the engine reads them by.
     /// </summary>
-    public byte[] Merge(IReadOnlyList<MergeSource> sources, MergeOptions options, string licenseKey)
+    public byte[] Merge(IReadOnlyList<PdfSource> sources, MergeOptions options, string licenseKey)
     {
         var list = new JsonArray();
         for (var i = 0; i < sources.Count; i++)
@@ -414,6 +414,43 @@ internal sealed class WasmRunner : IDisposable
         return PdfOf(RunWasm(Encoding.UTF8.GetBytes(request.ToJsonString())));
     }
 
+    /// <summary>
+    /// Split <paramref name="source"/> into a PDF for each page scope of <paramref name="pieces"/>, or for each
+    /// <paramref name="every"/> pages: the engine's <c>split</c> request, with the file as base64 under its name, and the
+    /// options by the names the engine reads them by.
+    /// </summary>
+    public IReadOnlyList<byte[]> Split(PdfSource source, IReadOnlyList<string>? pieces, int? every, SplitOptions options, string licenseKey)
+    {
+        var name = source.Name ?? throw new ArgumentException("the source: Name must be the file's name.", nameof(source));
+        var pdf = source.Pdf ?? throw new ArgumentException($"the source ({name}): Pdf must be the PDF's bytes.", nameof(source));
+        var request = new JsonObject
+        {
+            ["method"] = "split",
+            ["key"] = licenseKey,
+            // See NowUnix: without it the engine cannot check the key's expiry at all.
+            ["now"] = NowUnix(),
+            ["max_memory_mb"] = _maxMemoryMb,
+            ["source"] = new JsonObject { ["name"] = name, ["pdf"] = Convert.ToBase64String(pdf) },
+            ["options"] = new JsonObject
+            {
+                ["allow-signed"] = options.AllowSigned,
+                ["allow-restricted"] = options.AllowRestricted,
+            },
+        };
+        if (pieces is not null)
+        {
+            var list = new JsonArray();
+            for (var i = 0; i < pieces.Count; i++)
+                list.Add(pieces[i] ?? throw new ArgumentException($"piece {i + 1} is null: give it a page scope, such as \"2-4\".", nameof(pieces)));
+            request["pieces"] = list;
+        }
+        else
+        {
+            request["every"] = every;
+        }
+        return PdfsOf(RunWasm(Encoding.UTF8.GetBytes(request.ToJsonString())));
+    }
+
     /// <summary>The PDF of the engine's answer, or its error as an <see cref="EngineException"/>.</summary>
     private static byte[] PdfOf(string responseJson)
     {
@@ -428,6 +465,24 @@ internal sealed class WasmRunner : IDisposable
 
         return Convert.FromBase64String(pdfEl.GetString()
             ?? throw new InvalidOperationException("WASM 'pdf' field is null."));
+    }
+
+    /// <summary>The PDFs of the engine's answer to a split, in order, or its error as an <see cref="EngineException"/>.</summary>
+    private static IReadOnlyList<byte[]> PdfsOf(string responseJson)
+    {
+        using var doc = JsonDocument.Parse(responseJson);
+        var root = doc.RootElement;
+
+        if (root.TryGetProperty("error", out var errEl))
+            throw new EngineException(errEl.GetString() ?? "Unknown render error.");
+
+        if (!root.TryGetProperty("pdfs", out var pdfsEl) || pdfsEl.ValueKind != JsonValueKind.Array)
+            throw new InvalidOperationException("WASM response missing 'pdfs' list.");
+
+        return pdfsEl.EnumerateArray()
+            .Select(piece => Convert.FromBase64String(piece.GetString()
+                ?? throw new InvalidOperationException("WASM 'pdfs' item is null.")))
+            .ToList();
     }
 
     private static IReadOnlyDictionary<string, byte[]> ResolveAllFonts(

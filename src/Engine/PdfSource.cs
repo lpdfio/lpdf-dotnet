@@ -1,7 +1,10 @@
 namespace Lpdf.Engine;
 
-/// <summary>One file for <see cref="PdfEngine.Merge"/>: its name, which every error about the file names, and its bytes.</summary>
-public sealed record MergeSource
+/// <summary>
+/// An existing PDF for <see cref="PdfEngine.Merge"/> or <see cref="PdfEngine.Split"/>: its name, which every error about
+/// the file names, and its bytes.
+/// </summary>
+public sealed record PdfSource
 {
     /// <summary>The file's name, such as <c>contract-b.pdf</c>. Every error about the file names it.</summary>
     public required string Name { get; init; }
