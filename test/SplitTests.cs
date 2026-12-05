@@ -67,6 +67,18 @@ public class SplitTests
         Assert.All(pieces, piece => Assert.DoesNotContain("/Encrypt", Text(piece)));
     }
 
+    [Fact]
+    public void A_signed_file_is_refused_unless_allow_signed_is_set()
+    {
+        var signed = new PdfSource { Name = "signed.pdf", Pdf = StampTests.CertifiedPdf() };
+        using var engine = L.Engine();
+        var error = Assert.Throws<EngineException>(() => engine.Split(signed, ["1"]));
+        Assert.StartsWith("signed.pdf: the file is signed", error.Message);
+        Assert.EndsWith("set the allow-signed option to split it without the signature", error.Message);
+
+        Assert.Equal(new[] { 1 }, engine.Split(signed, ["1"], new SplitOptions { AllowSigned = true }).Select(PageCount));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
