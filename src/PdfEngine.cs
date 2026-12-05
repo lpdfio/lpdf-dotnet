@@ -292,8 +292,9 @@ public sealed class PdfEngine : IDisposable
     /// <param name="pages">The pages of each piece, 1 or more.</param>
     /// <param name="options">What the split does beyond its defaults, or <see langword="null"/> for none of it.</param>
     /// <exception cref="EngineException">
-    /// <paramref name="pages"/> is less than 1, or makes more than 10,000 pieces, or the file is refused as
-    /// <see cref="Split"/> refuses it. The message names the file.
+    /// <paramref name="pages"/> is less than 1, or makes more than 10,000 pieces; the file is refused as
+    /// <see cref="Split"/> refuses it; or the split ran past <see cref="EngineOptions.Timeout"/> or needed more than
+    /// <see cref="EngineOptions.MaxMemoryMb"/>, or the engine crashed. The message names the file.
     /// </exception>
     public IReadOnlyList<byte[]> SplitEvery(PdfSource source, int pages, SplitOptions? options = null)
     {
