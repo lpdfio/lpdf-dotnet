@@ -163,6 +163,24 @@ public class MemoryTests
         Assert.Equal(TrapCode.Unreachable, Assert.IsType<TrapException>(error.InnerException).Type);
     }
 
+    [Fact]
+    public void A_split_a_merge_and_a_stamp_that_crash_name_their_work_and_ask_for_their_pdfs()
+    {
+        const string trap = """(module (func (export "_start") unreachable))""";
+        using var engine = new PdfEngine(new EngineOptions(), WasmRunner.ForModuleText(trap, timeout: 0));
+        var source = new PdfSource { Name = "bad.pdf", Pdf = "%PDF-"u8.ToArray() };
+        // The stand-in traps before it reads anything, so any bytes stand for the PNG.
+        var stamp = new StampAttr { Image = [0x89], Page = "1", X = "0pt", Y = "0pt", Width = "1pt", Height = "1pt" };
+        static string Crashed(string work, string files) =>
+            $"The engine crashed during the {work}. This is a bug in Lpdf, or the {work} ran out of memory before its " +
+            $"cap stopped it: please report it with {files} at https://github.com/lpdfio/lpdf/issues.";
+
+        Assert.Equal(Crashed("split", "the PDF"), Assert.Throws<EngineException>(() => engine.Split(source, ["1"])).Message);
+        Assert.Equal(Crashed("split", "the PDF"), Assert.Throws<EngineException>(() => engine.SplitEvery(source, 1)).Message);
+        Assert.Equal(Crashed("merge", "the PDFs"), Assert.Throws<EngineException>(() => engine.Merge([source])).Message);
+        Assert.Equal(Crashed("stamp", "the PDF"), Assert.Throws<EngineException>(() => engine.Stamp(source.Pdf, [stamp])).Message);
+    }
+
     /// <summary><c>bench_max.xml</c> with its sections copied: 188 pages and 1 MB of XML for each copy.</summary>
     private static string BenchMaxCopied(int copies)
     {

@@ -28,13 +28,13 @@ internal sealed class WasmRunner : IDisposable
     // The deadline of a render with no limit. A store's deadline is 0 until it is set, which stops it at the first tick.
     private const ulong NoDeadline = 1UL << 62;
 
-    // What a call runs, as the error of its timeout names it: a render, a stamp, a merge, a split, or the reading of an
-    // invoice, which is no render.
-    private const string RenderWork = "The render";
-    private const string StampWork = "The stamp";
-    private const string MergeWork = "The merge";
-    private const string SplitWork = "The split";
-    private const string ReadingWork = "The reading of the invoice";
+    // What a call runs, as the errors of its timeout and of a crash name it: a render, a stamp, a merge, a split, or
+    // the reading of an invoice, which is no render.
+    private const string RenderWork = "render";
+    private const string StampWork = "stamp";
+    private const string MergeWork = "merge";
+    private const string SplitWork = "split";
+    private const string ReadingWork = "reading of the invoice";
 
     /// <summary>
     /// How a document tree's JSON is read for the files it names: as deep as the engine reads it. A document nests 100
@@ -791,13 +791,13 @@ internal sealed class WasmRunner : IDisposable
         }
         catch (TrapException trap) when (trap.Type == TrapCode.Interrupt)
         {
-            throw new EngineException($"{work} timed out after {Seconds(_timeout)}.", trap);
+            throw new EngineException($"The {work} timed out after {Seconds(_timeout)}.", trap);
         }
         catch (TrapException trap)
         {
             // Any other trap is a crash: a bug, a stack that ran out, or memory that did before the cap stopped the
             // render. Each render has a store of its own, so the next one starts on a fresh engine.
-            throw new EngineException(EngineException.Crashed, trap);
+            throw new EngineException(EngineException.Crashed(work), trap);
         }
         finally
         {
