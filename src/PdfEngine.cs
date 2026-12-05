@@ -267,7 +267,8 @@ public sealed class PdfEngine : IDisposable
     /// No piece was given, or more than 10,000; a scope can't be read or names a page the file doesn't have, or none; the
     /// file is not a PDF, can't be read, or needs a password to open; its owner password restricts printing or copying and
     /// <see cref="SplitOptions.AllowRestricted"/> is not set; it is signed and <see cref="SplitOptions.AllowSigned"/> is
-    /// not set; or the split ran past <see cref="EngineOptions.Timeout"/> or needed more than
+    /// not set; a form field on a piece's page has a value and no stored appearance, which would print blank; or the
+    /// split ran past <see cref="EngineOptions.Timeout"/> or needed more than
     /// <see cref="EngineOptions.MaxMemoryMb"/>, or the engine crashed. The message names the file, and the piece and its
     /// scope when it is about one: <c>contract.pdf: piece 2 (4-9): the PDF has no page 9: it has 5 pages</c>.
     /// </exception>
