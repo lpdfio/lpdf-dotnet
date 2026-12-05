@@ -47,7 +47,7 @@ public class StampTests
     /// A PDF of one blank page that is certified: its catalog's <c>/Perms</c> holds a <c>/DocMDP</c> signature, so the
     /// engine counts it as signed.
     /// </summary>
-    private static byte[] CertifiedPdf()
+    internal static byte[] CertifiedPdf()
     {
         string[] objects = [
             "<< /Type /Catalog /Pages 2 0 R /Perms << /DocMDP << /Type /Sig >> >> >>",

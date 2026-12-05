@@ -81,6 +81,20 @@ public class TimeoutTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new EngineOptions { Timeout = -1 });
     }
 
+    [Fact]
+    public void A_split_a_merge_and_a_stamp_past_the_timeout_throw_naming_the_work()
+    {
+        using var engine = StandIn(SpinForever, new EngineOptions { Timeout = 1 });
+        var source = new PdfSource { Name = "long.pdf", Pdf = "%PDF-"u8.ToArray() };
+        // The stand-in spins before it reads anything, so any bytes stand for the PNG.
+        var stamp = new StampAttr { Image = [0x89], Page = "1", X = "0pt", Y = "0pt", Width = "1pt", Height = "1pt" };
+
+        Assert.Equal("The split timed out after 1 second.", Assert.Throws<EngineException>(() => engine.Split(source, ["1"])).Message);
+        Assert.Equal("The split timed out after 1 second.", Assert.Throws<EngineException>(() => engine.SplitEvery(source, 1)).Message);
+        Assert.Equal("The merge timed out after 1 second.", Assert.Throws<EngineException>(() => engine.Merge([source])).Message);
+        Assert.Equal("The stamp timed out after 1 second.", Assert.Throws<EngineException>(() => engine.Stamp(source.Pdf, [stamp])).Message);
+    }
+
     /// <summary>
     /// The Wasmtime engine and its epoch are the process's, shared by every PdfEngine: a render stopped at its
     /// deadline stops nothing else, and leaves the engine rendering right.

@@ -21,7 +21,8 @@ public sealed class EngineOptions
     /// <summary>
     /// The seconds a render may run before it stops with an <see cref="EngineException"/> that names the limit:
     /// 5 when left out, no limit at 0. A render stopped at its limit leaves the engine as it was, so the next render
-    /// on it runs as usual.
+    /// on it runs as usual. A stamp, a merge and a split have the same limit, and their error names them:
+    /// <c>The split timed out after 5 seconds.</c>
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is negative.</exception>
     public int Timeout
@@ -37,7 +38,7 @@ public sealed class EngineOptions
     /// <summary>
     /// The megabytes of memory a render may allocate, its data and the fonts, images and files sent with it included:
     /// 1024 when left out, from 1 to 4096. A render that needs more stops with an <see cref="EngineException"/> that
-    /// names the cap.
+    /// names the cap. A stamp, a merge and a split have the same cap.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is below 1 or above 4096.</exception>
     public int MaxMemoryMb

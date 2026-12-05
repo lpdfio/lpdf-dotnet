@@ -28,9 +28,13 @@ internal sealed class WasmRunner : IDisposable
     // The deadline of a render with no limit. A store's deadline is 0 until it is set, which stops it at the first tick.
     private const ulong NoDeadline = 1UL << 62;
 
-    // What a call runs, as the error of its timeout names it: a render, or the reading of an invoice, which is no render.
-    private const string RenderWork = "The render";
-    private const string ReadingWork = "The reading of the invoice";
+    // What a call runs, as the errors of its timeout and of a crash name it: a render, a stamp, a merge, a split, or
+    // the reading of an invoice, which is no render.
+    private const string RenderWork = "render";
+    private const string StampWork = "stamp";
+    private const string MergeWork = "merge";
+    private const string SplitWork = "split";
+    private const string ReadingWork = "reading of the invoice";
 
     /// <summary>
     /// How a document tree's JSON is read for the files it names: as deep as the engine reads it. A document nests 100
@@ -378,14 +382,14 @@ internal sealed class WasmRunner : IDisposable
             ["stamps"] = list,
             ["options"] = new JsonObject { ["allow-signed"] = options.AllowSigned },
         };
-        return PdfOf(RunWasm(Encoding.UTF8.GetBytes(request.ToJsonString())));
+        return PdfOf(RunWasm(Encoding.UTF8.GetBytes(request.ToJsonString()), StampWork));
     }
 
     /// <summary>
     /// Merge <paramref name="sources"/> into one PDF made for printing: the engine's <c>merge</c> request, with each
     /// file as base64 under its name, and the options by the names the engine reads them by.
     /// </summary>
-    public byte[] Merge(IReadOnlyList<MergeSource> sources, MergeOptions options, string licenseKey)
+    public byte[] Merge(IReadOnlyList<PdfSource> sources, MergeOptions options, string licenseKey)
     {
         var list = new JsonArray();
         for (var i = 0; i < sources.Count; i++)
@@ -411,7 +415,44 @@ internal sealed class WasmRunner : IDisposable
                 ["double-sided"] = options.DoubleSided,
             },
         };
-        return PdfOf(RunWasm(Encoding.UTF8.GetBytes(request.ToJsonString())));
+        return PdfOf(RunWasm(Encoding.UTF8.GetBytes(request.ToJsonString()), MergeWork));
+    }
+
+    /// <summary>
+    /// Split <paramref name="source"/> into a PDF for each page scope of <paramref name="pieces"/>, or for each
+    /// <paramref name="every"/> pages: the engine's <c>split</c> request, with the file as base64 under its name, and the
+    /// options by the names the engine reads them by.
+    /// </summary>
+    public IReadOnlyList<byte[]> Split(PdfSource source, IReadOnlyList<string>? pieces, int? every, SplitOptions options, string licenseKey)
+    {
+        var name = source.Name ?? throw new ArgumentException("the source: Name must be the file's name.", nameof(source));
+        var pdf = source.Pdf ?? throw new ArgumentException($"the source ({name}): Pdf must be the PDF's bytes.", nameof(source));
+        var request = new JsonObject
+        {
+            ["method"] = "split",
+            ["key"] = licenseKey,
+            // See NowUnix: without it the engine cannot check the key's expiry at all.
+            ["now"] = NowUnix(),
+            ["max_memory_mb"] = _maxMemoryMb,
+            ["source"] = new JsonObject { ["name"] = name, ["pdf"] = Convert.ToBase64String(pdf) },
+            ["options"] = new JsonObject
+            {
+                ["allow-signed"] = options.AllowSigned,
+                ["allow-restricted"] = options.AllowRestricted,
+            },
+        };
+        if (pieces is not null)
+        {
+            var list = new JsonArray();
+            for (var i = 0; i < pieces.Count; i++)
+                list.Add(pieces[i] ?? throw new ArgumentException($"piece {i + 1} is null: give it a page scope, such as \"2-4\".", nameof(pieces)));
+            request["pieces"] = list;
+        }
+        else
+        {
+            request["every"] = every;
+        }
+        return PdfsOf(RunWasm(Encoding.UTF8.GetBytes(request.ToJsonString()), SplitWork));
     }
 
     /// <summary>The PDF of the engine's answer, or its error as an <see cref="EngineException"/>.</summary>
@@ -428,6 +469,24 @@ internal sealed class WasmRunner : IDisposable
 
         return Convert.FromBase64String(pdfEl.GetString()
             ?? throw new InvalidOperationException("WASM 'pdf' field is null."));
+    }
+
+    /// <summary>The PDFs of the engine's answer to a split, in order, or its error as an <see cref="EngineException"/>.</summary>
+    private static IReadOnlyList<byte[]> PdfsOf(string responseJson)
+    {
+        using var doc = JsonDocument.Parse(responseJson);
+        var root = doc.RootElement;
+
+        if (root.TryGetProperty("error", out var errEl))
+            throw new EngineException(errEl.GetString() ?? "Unknown render error.");
+
+        if (!root.TryGetProperty("pdfs", out var pdfsEl) || pdfsEl.ValueKind != JsonValueKind.Array)
+            throw new InvalidOperationException("WASM response missing 'pdfs' list.");
+
+        return pdfsEl.EnumerateArray()
+            .Select(piece => Convert.FromBase64String(piece.GetString()
+                ?? throw new InvalidOperationException("WASM 'pdfs' item is null.")))
+            .ToList();
     }
 
     private static IReadOnlyDictionary<string, byte[]> ResolveAllFonts(
@@ -704,7 +763,7 @@ internal sealed class WasmRunner : IDisposable
 
     /// <summary>
     /// The engine's answer to <paramref name="requestBytes"/>, run on a store of its own under this runner's timeout;
-    /// <paramref name="work"/> names what the request runs in the timeout's error.
+    /// <paramref name="work"/> names what the request runs in the errors of its timeout and of a crash.
     /// </summary>
     private string RunWasm(byte[] requestBytes, string work = RenderWork)
     {
@@ -732,13 +791,13 @@ internal sealed class WasmRunner : IDisposable
         }
         catch (TrapException trap) when (trap.Type == TrapCode.Interrupt)
         {
-            throw new EngineException($"{work} timed out after {Seconds(_timeout)}.", trap);
+            throw new EngineException($"The {work} timed out after {Seconds(_timeout)}.", trap);
         }
         catch (TrapException trap)
         {
             // Any other trap is a crash: a bug, a stack that ran out, or memory that did before the cap stopped the
             // render. Each render has a store of its own, so the next one starts on a fresh engine.
-            throw new EngineException(EngineException.Crashed, trap);
+            throw new EngineException(EngineException.Crashed(work), trap);
         }
         finally
         {

@@ -26,7 +26,7 @@ public class MergeTests
     public void A_merge_returns_one_pdf_with_the_pages_of_the_sources()
     {
         using var engine = L.Engine();
-        var output = engine.Merge([new MergeSource { Name = "a.pdf", Pdf = Pdf(2) }, new MergeSource { Name = "b.pdf", Pdf = Pdf(1) }]);
+        var output = engine.Merge([new PdfSource { Name = "a.pdf", Pdf = Pdf(2) }, new PdfSource { Name = "b.pdf", Pdf = Pdf(1) }]);
         Assert.StartsWith("%PDF-", Text(output));
         Assert.Equal(3, PageCount(output));
     }
@@ -34,7 +34,7 @@ public class MergeTests
     [Fact]
     public void Double_sided_adds_a_blank_side_after_a_document_with_an_odd_number_of_pages_and_none_after_the_last()
     {
-        MergeSource[] sources = [
+        PdfSource[] sources = [
             new() { Name = "odd.pdf", Pdf = Pdf(1) },
             new() { Name = "even.pdf", Pdf = Pdf(2) },
             new() { Name = "odd-again.pdf", Pdf = Pdf(1) },
@@ -49,8 +49,8 @@ public class MergeTests
     {
         using var engine = L.Engine();
         var error = Assert.Throws<EngineException>(() => engine.Merge([
-            new MergeSource { Name = "a.pdf", Pdf = Pdf() },
-            new MergeSource { Name = "notes.txt", Pdf = Encoding.UTF8.GetBytes("hello") },
+            new PdfSource { Name = "a.pdf", Pdf = Pdf() },
+            new PdfSource { Name = "notes.txt", Pdf = Encoding.UTF8.GetBytes("hello") },
         ]));
         Assert.Equal("notes.txt: the file is not a PDF: it doesn't start with %PDF-", error.Message);
     }
@@ -60,12 +60,12 @@ public class MergeTests
     {
         var limited = Pdf(1, "<output encrypt=\"aes-256\" allow=\"print\"/>", new RenderOptions { OwnerPassword = "owner" });
         using var engine = L.Engine();
-        var error = Assert.Throws<EngineException>(() => engine.Merge([new MergeSource { Name = "limited.pdf", Pdf = limited }]));
+        var error = Assert.Throws<EngineException>(() => engine.Merge([new PdfSource { Name = "limited.pdf", Pdf = limited }]));
         Assert.Equal(
             "limited.pdf: the owner restricts printing or copying: set the allow-restricted option to merge it anyway",
             error.Message);
 
-        var output = engine.Merge([new MergeSource { Name = "limited.pdf", Pdf = limited }], new MergeOptions { AllowRestricted = true });
+        var output = engine.Merge([new PdfSource { Name = "limited.pdf", Pdf = limited }], new MergeOptions { AllowRestricted = true });
         Assert.Equal(1, PageCount(output));
         Assert.DoesNotContain("/Encrypt", Text(output));
     }
@@ -84,7 +84,7 @@ public class MergeTests
         using var engine = L.Engine();
         Assert.Throws<ArgumentNullException>(() => engine.Merge(null!));
         Assert.Throws<ArgumentException>(() => engine.Merge([null!]));
-        var error = Assert.Throws<ArgumentException>(() => engine.Merge([new MergeSource { Name = "a.pdf", Pdf = null! }]));
+        var error = Assert.Throws<ArgumentException>(() => engine.Merge([new PdfSource { Name = "a.pdf", Pdf = null! }]));
         Assert.StartsWith("source 1 (a.pdf): Pdf must be the PDF's bytes.", error.Message);
     }
 }
