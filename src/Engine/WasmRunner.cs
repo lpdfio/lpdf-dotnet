@@ -763,7 +763,7 @@ internal sealed class WasmRunner : IDisposable
 
     /// <summary>
     /// The engine's answer to <paramref name="requestBytes"/>, run on a store of its own under this runner's timeout;
-    /// <paramref name="work"/> names what the request runs in the timeout's error.
+    /// <paramref name="work"/> names what the request runs in the errors of its timeout and of a crash.
     /// </summary>
     private string RunWasm(byte[] requestBytes, string work = RenderWork)
     {
