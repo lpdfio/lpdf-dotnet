@@ -28,8 +28,12 @@ internal sealed class WasmRunner : IDisposable
     // The deadline of a render with no limit. A store's deadline is 0 until it is set, which stops it at the first tick.
     private const ulong NoDeadline = 1UL << 62;
 
-    // What a call runs, as the error of its timeout names it: a render, or the reading of an invoice, which is no render.
+    // What a call runs, as the error of its timeout names it: a render, a stamp, a merge, a split, or the reading of an
+    // invoice, which is no render.
     private const string RenderWork = "The render";
+    private const string StampWork = "The stamp";
+    private const string MergeWork = "The merge";
+    private const string SplitWork = "The split";
     private const string ReadingWork = "The reading of the invoice";
 
     /// <summary>
@@ -378,7 +382,7 @@ internal sealed class WasmRunner : IDisposable
             ["stamps"] = list,
             ["options"] = new JsonObject { ["allow-signed"] = options.AllowSigned },
         };
-        return PdfOf(RunWasm(Encoding.UTF8.GetBytes(request.ToJsonString())));
+        return PdfOf(RunWasm(Encoding.UTF8.GetBytes(request.ToJsonString()), StampWork));
     }
 
     /// <summary>
@@ -411,7 +415,7 @@ internal sealed class WasmRunner : IDisposable
                 ["double-sided"] = options.DoubleSided,
             },
         };
-        return PdfOf(RunWasm(Encoding.UTF8.GetBytes(request.ToJsonString())));
+        return PdfOf(RunWasm(Encoding.UTF8.GetBytes(request.ToJsonString()), MergeWork));
     }
 
     /// <summary>
@@ -448,7 +452,7 @@ internal sealed class WasmRunner : IDisposable
         {
             request["every"] = every;
         }
-        return PdfsOf(RunWasm(Encoding.UTF8.GetBytes(request.ToJsonString())));
+        return PdfsOf(RunWasm(Encoding.UTF8.GetBytes(request.ToJsonString()), SplitWork));
     }
 
     /// <summary>The PDF of the engine's answer, or its error as an <see cref="EngineException"/>.</summary>
