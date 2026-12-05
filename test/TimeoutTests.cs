@@ -81,10 +81,6 @@ public class TimeoutTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new EngineOptions { Timeout = -1 });
     }
 
-    /// <summary>
-    /// The Wasmtime engine and its epoch are the process's, shared by every PdfEngine: a render stopped at its
-    /// deadline stops nothing else, and leaves the engine rendering right.
-    /// </summary>
     [Fact]
     public void A_split_a_merge_and_a_stamp_past_the_timeout_throw_naming_the_work()
     {
@@ -99,6 +95,10 @@ public class TimeoutTests
         Assert.Equal("The stamp timed out after 1 second.", Assert.Throws<EngineException>(() => engine.Stamp(source.Pdf, [stamp])).Message);
     }
 
+    /// <summary>
+    /// The Wasmtime engine and its epoch are the process's, shared by every PdfEngine: a render stopped at its
+    /// deadline stops nothing else, and leaves the engine rendering right.
+    /// </summary>
     [Fact]
     public void A_render_past_its_timeout_leaves_the_others_and_the_next_render_right()
     {
