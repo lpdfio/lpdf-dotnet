@@ -751,7 +751,8 @@ internal sealed class WasmRunner : IDisposable
     }
 
     /// <summary>
-    /// The clock the engine checks a key's expiry against.
+    /// The clock the engine checks a Community key's expiry against. A paid key's term is
+    /// compared with the engine's release date instead, which needs no clock.
     /// </summary>
     /// <remarks>
     /// The engine is WebAssembly and has no clock of its own, so a request that omits this has
