@@ -55,8 +55,8 @@ public sealed class PdfEngine : IDisposable
     }
 
     /// <summary>
-    /// Ask the engine what a license key is: valid, expired, released after a paid key's term,
-    /// for another product, and which license and key it is.
+    /// Ask the engine what a license key is: valid, expired, on a build released after its paid
+    /// term, for another product, and which license and key it is.
     /// </summary>
     /// <param name="key">
     /// The key to check, or <see langword="null"/> to check the one set on this engine.
