@@ -8,14 +8,16 @@ namespace Lpdf;
 /// </summary>
 /// <remarks>
 /// Everything but <see cref="Status"/> is populated only once the key's signature verified, so
-/// an expired or wrong-version key still names its license while an unreadable one says nothing
-/// further: an unverified token's contents are its author's claims, not facts.
+/// an expired key, or a paid key on a build released after its term, still names its license
+/// while an unreadable one says nothing further: an unverified token's contents are its author's
+/// claims, not facts.
 /// </remarks>
 public sealed record LicenseCheck
 {
     /// <summary>
-    /// One of <c>licensed</c>, <c>no_key</c>, <c>expired</c>, <c>version_mismatch</c>,
-    /// <c>wrong_product</c>, <c>unknown_key</c>, <c>bad_signature</c> or <c>malformed</c>.
+    /// One of <c>licensed</c>, <c>no_key</c>, <c>expired</c>, <c>released_after_term</c>,
+    /// <c>version_mismatch</c>, <c>wrong_product</c>, <c>unknown_key</c>, <c>bad_signature</c> or
+    /// <c>malformed</c>.
     /// </summary>
     [JsonPropertyName("status")]
     public string Status { get; init; } = "malformed";
@@ -29,11 +31,19 @@ public sealed record LicenseCheck
     public string? Tier { get; init; }
 
     /// <summary>
-    /// When the key stops validating, ISO 8601 UTC. Null on a version-locked key, which has no
-    /// date at all rather than one far in the future.
+    /// When a Community key stops validating, ISO 8601 UTC. Null on a paid key, which the clock
+    /// never ends.
     /// </summary>
     [JsonPropertyName("expires")]
     public string? Expires { get; init; }
+
+    /// <summary>
+    /// The end of a paid key's term, ISO 8601 UTC: the key works on every build of the engine
+    /// released by then, and reads <c>released_after_term</c> on a later one. Null on a Community
+    /// key.
+    /// </summary>
+    [JsonPropertyName("covers")]
+    public string? Covers { get; init; }
 
     /// <summary>The license number, as the customer reads it: <c>L-7K3M9Q</c>.</summary>
     [JsonPropertyName("license")]
